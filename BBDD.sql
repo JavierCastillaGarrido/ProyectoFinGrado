@@ -53,13 +53,19 @@ CREATE TABLE `tatuadores` (
 -- ---------------------------------------------------------------------
 --  Tatuajes
 -- ---------------------------------------------------------------------
+--  ID_Clientes: cliente que diseñó el tatuaje (NULL = catálogo del estudio).
+--  Precio: lo calcula siempre el backend (60 € + 15 € color + suplemento tamaño).
 CREATE TABLE `tatuajes` (
   `ID_Tatuajes` INT           NOT NULL AUTO_INCREMENT,
   `Descripcion` VARCHAR(45)   NULL,
   `Color`       INT           NULL,
   `Tamano`      DECIMAL(10,2) NULL,
   `Precio`      DECIMAL(10,2) NULL,
-  PRIMARY KEY (`ID_Tatuajes`)
+  `ID_Clientes` INT           NULL,
+  PRIMARY KEY (`ID_Tatuajes`),
+  INDEX `idx_tatuajes_creador` (`ID_Clientes`),
+  CONSTRAINT `fk_tatuajes_creador`
+    FOREIGN KEY (`ID_Clientes`) REFERENCES `clientes` (`ID_Clientes`)
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
@@ -126,11 +132,14 @@ INSERT INTO tatuadores (Nombre, Apellidos, Email, Especialidad, Descripcion, Act
    'Sofía Hernández es una talentosa tatuadora especializada en el estilo de Realismo. Con 15 años de experiencia en el arte del tatuaje, Sofía ha desarrollado una habilidad excepcional para capturar la esencia de sus sujetos con una precisión asombrosa. Su dominio de los detalles y su capacidad para crear sombras y texturas realistas hacen que sus tatuajes parezcan cobrar vida en la piel. Inspirada por la belleza de la vida cotidiana y las complejidades del mundo natural, Sofía se dedica a transformar fotografías y recuerdos en impresionantes obras de arte. Desde retratos detallados hasta escenas complejas, su trabajo refleja una profunda comprensión de la luz, la sombra y la proporción, resultando en piezas que son tan realistas que parecen salirse del cuerpo.',
    FALSE);
 
--- Sin duplicados (antes se insertaban dos veces Flor/Dragón/Calavera).
-INSERT INTO tatuajes (Descripcion, Color, Tamano, Precio) VALUES
-  ('Flor',     1, 15.50, 100.00),
-  ('Dragón',   0, 25.75, 150.00),
-  ('Calavera', 1, 20.00, 120.00);
+-- Catálogo del estudio (sin creador). Precios = fórmula del backend:
+--   Flor     color, 15.5 cm -> 60 + 15 + 30 = 105
+--   Dragón   negro, 25.75 cm -> 60 + 30     =  90
+--   Calavera color, 20 cm   -> 60 + 15 + 30 = 105
+INSERT INTO tatuajes (Descripcion, Color, Tamano, Precio, ID_Clientes) VALUES
+  ('Flor',     1, 15.50, 105.00, NULL),
+  ('Dragón',   0, 25.75,  90.00, NULL),
+  ('Calavera', 1, 20.00, 105.00, NULL);
 
 INSERT INTO imagenestatus (ID_Tatuadores, Descripcion, Imagenes) VALUES
   (1, 'PixelPoder', 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR42mP8z/D/PwMDAwMjjAEAbYQF/x6W+AAAAABJRU5ErkJggg=='),

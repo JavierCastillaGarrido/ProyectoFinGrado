@@ -2,32 +2,29 @@ package com.estudio.repositories;
 
 import java.util.List;
 
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
 
-import com.estudio.dtos.TatuajesDTO;
 import com.estudio.entities.TatuajesEntity;
 
-@Repository
-public interface ITatuajesRepository extends CrudRepository<TatuajesEntity, Integer>{
+public interface ITatuajesRepository extends JpaRepository<TatuajesEntity, Integer> {
 
-	/* IS NULL OR = si viene el parametro como null lo ignora y no realiza la comprobacion y filtra por el resto */
-	
-	@Query(value = "SELECT new com.estudio.dtos.TatuajesDTO "
-            + "(te.idTatuajes, te.descripcion, te.color, te.tamano, te.precio) "
-            + "FROM TatuajesEntity te "
-            + "WHERE (:id IS NULL OR te.idTatuajes = :id) "
-            + "AND (:descripcion IS NULL OR te.descripcion LIKE CONCAT('%', :descripcion, '%')) "
-            + "AND (:color IS NULL OR te.color = :color) "
-            + "AND (:tamano IS NULL OR te.tamano >= :tamano) "
-            + "AND (:precio IS NULL OR te.precio >= :precio)")
-	public List<TatuajesDTO> buscarTatuajes(
-		@Param("id") Integer idTatuajes,
-		@Param("descripcion") String descripcion,
-		@Param("color") String color,
-		@Param("tamano") double tamano,
-		@Param("precio") double precio);
+	/**
+	 * Filtros opcionales: un parámetro null no filtra.
+	 * tamanoMin y precioMin son cotas inferiores (>=).
+	 */
+	@Query("SELECT t FROM TatuajesEntity t "
+			+ "WHERE (:id IS NULL OR t.idTatuajes = :id) "
+			+ "AND (:descripcion IS NULL OR t.descripcion LIKE CONCAT('%', :descripcion, '%')) "
+			+ "AND (:color IS NULL OR t.color = :color) "
+			+ "AND (:tamanoMin IS NULL OR t.tamano >= :tamanoMin) "
+			+ "AND (:precioMin IS NULL OR t.precio >= :precioMin) "
+			+ "ORDER BY t.idTatuajes")
+	List<TatuajesEntity> buscar(
+			@Param("id") Integer id,
+			@Param("descripcion") String descripcion,
+			@Param("color") Integer color,
+			@Param("tamanoMin") Double tamanoMin,
+			@Param("precioMin") Double precioMin);
 }
-

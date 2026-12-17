@@ -1,11 +1,10 @@
 package com.estudio.seguridad;
 
-import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.InsufficientAuthenticationException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.web.server.ResponseStatusException;
 
-/** Utilidades para consultar el usuario autenticado a partir del JWT. */
+/** Construye el {@link UsuarioAutenticado} a partir de la autenticación JWT. */
 public final class UsuarioActual {
 
 	public static final String ROL_ADMIN = "ADMIN";
@@ -14,22 +13,12 @@ public final class UsuarioActual {
 	private UsuarioActual() {
 	}
 
-	public static Integer id(Authentication auth) {
-		if (auth != null && auth.getPrincipal() instanceof Jwt jwt) {
-			return Integer.valueOf(jwt.getSubject());
+	public static UsuarioAutenticado de(Authentication auth) {
+		if (auth == null || !(auth.getPrincipal() instanceof Jwt jwt)) {
+			throw new InsufficientAuthenticationException("Se requiere autenticación");
 		}
-		throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
-	}
-
-	public static boolean esAdmin(Authentication auth) {
-		return auth != null && auth.getAuthorities().stream()
+		boolean admin = auth.getAuthorities().stream()
 				.anyMatch(a -> ("ROLE_" + ROL_ADMIN).equals(a.getAuthority()));
-	}
-
-	/** Lanza 403 si el usuario no es ADMIN ni el propietario del recurso. */
-	public static void exigirPropietarioOAdmin(Authentication auth, Integer idClientePropietario) {
-		if (!esAdmin(auth) && !id(auth).equals(idClientePropietario)) {
-			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No tienes permiso sobre este recurso");
-		}
+		return new UsuarioAutenticado(Integer.valueOf(jwt.getSubject()), admin);
 	}
 }

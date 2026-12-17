@@ -1,10 +1,8 @@
 package com.estudio.entities;
 
-import com.fasterxml.jackson.annotation.JsonBackReference;
-import com.fasterxml.jackson.annotation.JsonManagedReference;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -13,41 +11,26 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 @Entity
-@Table(name="imagenestatus")
+@Table(name = "imagenestatus")
 public class ImagenesEntity {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "ID_Imagen")
-    private Integer idImagen;
-    
-    @ManyToOne
-    @JoinColumn(name="ID_Tatuadores")
-    @JsonBackReference(value="tatuador-imagenes")
-    private TatuadoresEntity tatuador;
-    
-    @Column(name = "Descripcion")
-    private String descripcion;
-    
-    @Column(name = "Imagenes")
-    private String imagenes;
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	@Column(name = "ID_Imagen")
+	private Integer idImagen;
 
-    
+	@ManyToOne(fetch = FetchType.LAZY, optional = false)
+	@JoinColumn(name = "ID_Tatuadores")
+	private TatuadoresEntity tatuador;
+
+	@Column(name = "Descripcion")
+	private String descripcion;
+
+	/** Imagen codificada en Base64. */
+	@Column(name = "Imagenes")
+	private String imagenes;
+
 	public ImagenesEntity() {
-		super();
-	}
-
-	public ImagenesEntity(Integer idImagen) {
-		super();
-		this.idImagen = idImagen;
-	}
-
-	public ImagenesEntity(Integer idImagen, TatuadoresEntity tatuador, String descripcion, String imagenes) {
-		super();
-		this.idImagen = idImagen;
-		this.tatuador = tatuador;
-		this.descripcion = descripcion;
-		this.imagenes = imagenes;
 	}
 
 	public Integer getIdImagen() {
@@ -81,5 +64,4 @@ public class ImagenesEntity {
 	public void setImagenes(String imagenes) {
 		this.imagenes = imagenes;
 	}
-	
 }

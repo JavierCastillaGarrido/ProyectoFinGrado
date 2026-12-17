@@ -65,6 +65,7 @@ public class SecurityConfig {
 
 				// Solo administración
 				.requestMatchers(HttpMethod.GET, "/clientes").hasRole("ADMIN")
+				.requestMatchers("/informes/**").hasRole("ADMIN")
 				.requestMatchers("/tatuadores", "/tatuadores/**").hasRole("ADMIN")
 
 				// Resto (citas, perfil de cliente, alta/edición de tatuajes):

@@ -1,8 +1,6 @@
 package com.estudio.dtos.request;
 
 import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
@@ -29,11 +27,9 @@ public record TatuadorRequest(
 		@Size(max = 1000, message = "La descripción admite como máximo 1000 caracteres")
 		String descripcion,
 
-		@Min(value = 0, message = "activo debe ser 0 o 1")
-		@Max(value = 1, message = "activo debe ser 0 o 1")
-		Integer activo) {
+		Boolean activo) {
 
-	public int activoOPorDefecto() {
-		return activo == null ? 1 : activo;
+	public boolean activoOPorDefecto() {
+		return activo == null || activo;
 	}
 }

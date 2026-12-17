@@ -1,10 +1,10 @@
 package com.estudio.entities;
 
-import com.fasterxml.jackson.annotation.JsonBackReference;
-
+import java.time.LocalDate;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -16,55 +16,30 @@ import jakarta.persistence.Table;
 @Table(name = "citas")
 public class CitasEntity {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "ID_Citas")
-    private Integer idCitas;
-    
-    @Column(name = "Fecha")
-    private String fecha;
-    
-    @ManyToOne
-    @JoinColumn(name="ID_Clientes")
-    @JsonBackReference(value="cliente-citas")
-    private ClientesEntity cliente;
-    
-    @ManyToOne
-    @JoinColumn(name="ID_Tatuadores")
-    @JsonBackReference(value="tatuador-citas")
-    private TatuadoresEntity tatuador;
-    
-    @ManyToOne
-    @JoinColumn(name="ID_Tatuajes")
-    @JsonBackReference(value="tatuajes-citas")
-    private TatuajesEntity tatuajes;
-    
-    @Column(name="Activo")
-    private Integer activo;
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	@Column(name = "ID_Citas")
+	private Integer idCitas;
+
+	@Column(name = "Fecha", nullable = false)
+	private LocalDate fecha;
+
+	@ManyToOne(fetch = FetchType.LAZY, optional = false)
+	@JoinColumn(name = "ID_Clientes")
+	private ClientesEntity cliente;
+
+	@ManyToOne(fetch = FetchType.LAZY, optional = false)
+	@JoinColumn(name = "ID_Tatuadores")
+	private TatuadoresEntity tatuador;
+
+	@ManyToOne(fetch = FetchType.LAZY, optional = false)
+	@JoinColumn(name = "ID_Tatuajes")
+	private TatuajesEntity tatuajes;
+
+	@Column(name = "Activo", nullable = false)
+	private Boolean activo = Boolean.TRUE;
 
 	public CitasEntity() {
-		super();
-	}
-	
-	public CitasEntity(Integer idCitas, String fecha, ClientesEntity cliente, TatuadoresEntity tatuador,
-			TatuajesEntity tatuajes, Integer activo) {
-		super();
-		this.idCitas = idCitas;
-		this.fecha = fecha;
-		this.cliente = cliente;
-		this.tatuador = tatuador;
-		this.tatuajes = tatuajes;
-		this.activo = activo;
-	}
-
-	public CitasEntity(String fecha, ClientesEntity cliente, TatuadoresEntity tatuador, TatuajesEntity tatuajes,
-			Integer activo) {
-		super();
-		this.fecha = fecha;
-		this.cliente = cliente;
-		this.tatuador = tatuador;
-		this.tatuajes = tatuajes;
-		this.activo = activo;
 	}
 
 	public Integer getIdCitas() {
@@ -75,11 +50,11 @@ public class CitasEntity {
 		this.idCitas = idCitas;
 	}
 
-	public String getFecha() {
+	public LocalDate getFecha() {
 		return fecha;
 	}
 
-	public void setFecha(String fecha) {
+	public void setFecha(LocalDate fecha) {
 		this.fecha = fecha;
 	}
 
@@ -107,12 +82,11 @@ public class CitasEntity {
 		this.tatuajes = tatuajes;
 	}
 
-	public Integer getActivo() {
+	public Boolean getActivo() {
 		return activo;
 	}
 
-	public void setActivo(Integer activo) {
+	public void setActivo(Boolean activo) {
 		this.activo = activo;
 	}
-
 }
