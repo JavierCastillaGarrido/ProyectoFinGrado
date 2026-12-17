@@ -44,7 +44,7 @@
       </div>
     </div>
     <div>
-      <PedirCita :nombreTatuadores="nombreTatuadores"></PedirCita>
+      <PedirCita></PedirCita>
     </div>
   </div>
 </template>
@@ -54,15 +54,9 @@
 import PedirCita from '@/components/PedirCita.vue';
 
 export default {
-  props: {},
-      components:{
-        PedirCita
-      },
-      data() {
-        return { 
-          nombreTatuadores: ""
-        }
-      }
+  components: {
+    PedirCita
+  }
 }
 </script>
 

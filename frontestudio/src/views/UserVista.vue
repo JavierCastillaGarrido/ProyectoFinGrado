@@ -166,6 +166,14 @@
                 }
                 this.enviando = true
                 try {
+                    // Primero la cita: si da conflicto (409) el diseño no se modifica
+                    await citasApi.actualizar({
+                        idCitas: this.seleccionada.idCitas,
+                        fecha: this.formulario.fecha,
+                        idTatuador: this.formulario.idTatuador,
+                        idTatuaje: this.seleccionada.idTatuaje,
+                        activo: true
+                    })
                     if (this.tatuajeEditable) {
                         await tatuajesApi.actualizar({
                             idTatuajes: this.seleccionada.idTatuaje,
@@ -174,13 +182,6 @@
                             tamano: this.formulario.tamano
                         })
                     }
-                    await citasApi.actualizar({
-                        idCitas: this.seleccionada.idCitas,
-                        fecha: this.formulario.fecha,
-                        idTatuador: this.formulario.idTatuador,
-                        idTatuaje: this.seleccionada.idTatuaje,
-                        activo: true
-                    })
                     this.mensaje = 'Cita editada correctamente. ¡Muchas gracias!'
                     this.seleccionada = null
                     await this.cargar()
