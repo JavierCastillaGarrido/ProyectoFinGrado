@@ -107,6 +107,9 @@ nb-configuration.xml
 */dist
 
 # local env files
+.env
+**/.env
+!.env.example
 */.env.local
 */.env.*.local
 

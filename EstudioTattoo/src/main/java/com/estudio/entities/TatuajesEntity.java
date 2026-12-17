@@ -1,81 +1,45 @@
 package com.estudio.entities;
 
-
-import java.util.List;
-
-import com.fasterxml.jackson.annotation.JsonBackReference;
-import com.fasterxml.jackson.annotation.JsonIdentityInfo;
-import com.fasterxml.jackson.annotation.JsonManagedReference;
-import com.fasterxml.jackson.annotation.ObjectIdGenerators;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.OneToMany;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "tatuajes")
 public class TatuajesEntity {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "ID_Tatuajes")
-    private Integer idTatuajes;
-    
-    @Column(name = "Descripcion")
-    private String descripcion;
-    
-    @Column(name = "Color")
-    private Integer color;
-    
-    @Column(name = "Tamano")
-    private double tamano;
-    
-    @Column(name = "Precio")
-    private double precio;
-    
-    @OneToMany(mappedBy = "tatuajes")
-    @JsonManagedReference(value="tatuajes-citas")
-    private List<CitasEntity> citas;
-	
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	@Column(name = "ID_Tatuajes")
+	private Integer idTatuajes;
+
+	@Column(name = "Descripcion")
+	private String descripcion;
+
+	/** 0 = negro, 1 = color. */
+	@Column(name = "Color")
+	private Integer color;
+
+	/** Tamaño en cm. */
+	@Column(name = "Tamano")
+	private Double tamano;
+
+	/** Precio en euros, calculado por el servidor. */
+	@Column(name = "Precio")
+	private Double precio;
+
+	/** Cliente que diseñó el tatuaje; null para los del catálogo del estudio. */
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "ID_Clientes")
+	private ClientesEntity creador;
+
 	public TatuajesEntity() {
-		super();
-	}
-
-	public TatuajesEntity(Integer idTatuajes) {
-		super();
-		this.idTatuajes = idTatuajes;
-	}
-
-	public TatuajesEntity(Integer idTatuajes, String descripcion, Integer color, double tamano, double precio) {
-		super();
-		this.idTatuajes = idTatuajes;
-		this.descripcion = descripcion;
-		this.color = color;
-		this.tamano = tamano;
-		this.precio = precio;
-	}
-
-	public TatuajesEntity(String descripcion, Integer color, double tamano, double precio) {
-		super();
-		this.descripcion = descripcion;
-		this.color = color;
-		this.tamano = tamano;
-		this.precio = precio;
-	}
-	
-	public TatuajesEntity(Integer idTatuajes, String descripcion, Integer color, double tamano, double precio,
-			List<CitasEntity> citas) {
-		super();
-		this.idTatuajes = idTatuajes;
-		this.descripcion = descripcion;
-		this.color = color;
-		this.tamano = tamano;
-		this.precio = precio;
-		this.citas = citas;
 	}
 
 	public Integer getIdTatuajes() {
@@ -102,20 +66,27 @@ public class TatuajesEntity {
 		this.color = color;
 	}
 
-	public double getTamano() {
+	public Double getTamano() {
 		return tamano;
 	}
 
-	public void setTamano(double tamano) {
+	public void setTamano(Double tamano) {
 		this.tamano = tamano;
 	}
 
-	public double getPrecio() {
+	public Double getPrecio() {
 		return precio;
 	}
 
-	public void setPrecio(double precio) {
+	public void setPrecio(Double precio) {
 		this.precio = precio;
 	}
 
+	public ClientesEntity getCreador() {
+		return creador;
+	}
+
+	public void setCreador(ClientesEntity creador) {
+		this.creador = creador;
+	}
 }

@@ -1,69 +1,65 @@
 <template>
   <div id="contenedorTatuadores">
     <h1 class="tituloPag">Tatuadores</h1>
+    <p v-if="error" class="mensajeError" role="alert">{{ error }}</p>
     <div id="tarjetasTatuadores">
-      <div v-for="(item, index) in listaTatuadores" :key="index" class="tarjeta">
-        <img :src="item.imagen" alt="">
+      <div v-for="(item, index) in listaTatuadores" :key="item.idTatuadores" class="tarjeta">
+        <img :src="imagenes[index % imagenes.length]" :alt="'Foto de ' + item.nombre">
         <div class="contenidoTarjeta">
           <h2>{{ item.nombre }} {{ item.apellidos }}</h2>
           <p>{{ item.descripcion }}</p>
-          <button @click="mostrarcita(item.nombre)">Formulario Cita</button>
+          <button @click="mostrarCita(item.idTatuadores)">Formulario Cita</button>
         </div>
       </div>
     </div>
-    <div :hidden="booleana" ref="formulario">
-          <PedirCita :nombreTatuadores="nombreTatuadores"></PedirCita>
+    <div :hidden="!formularioVisible" ref="formulario">
+      <PedirCita :idTatuadorInicial="idTatuadorSeleccionado"></PedirCita>
     </div>
   </div>
-  
 </template>
-  
+
 <script>
+import PedirCita from '@/components/PedirCita.vue'
+import { tatuadoresApi } from '../api/servicios'
 
-import PedirCita from '@/components/PedirCita.vue';
-
-    export default {
-      props: {},
-      components:{
-        PedirCita
-      },
-      data() {
-        return { 
-          listaTatuadores: [],
-          imagenes: ["https://picsum.photos/200/200", "https://picsum.photos/200/200/", "https://picsum.photos/200/200//"],
-          booleana: true,
-          nombreTatuadores: ""
-        }
-      },
-      methods: {
-        listarTatuadores() {
-          fetch('http://localhost:8080/tiendaTattoos/tatuadores')
-            .then(response => response.json())
-            .then(json => {
-              this.listaTatuadores = json;
-              this.listaTatuadores.forEach((element, index) => {
-                element.imagen = this.imagenes[index % this.imagenes.length];
-              });
-            });
-        },
-        mostrarcita(nombre){
-          if (!this.booleana) {
-            this.booleana = true;
-          }else {
-            this.booleana = false;
-          }
-          this.nombreTatuadores = nombre;
-          this.$nextTick(() => {
-            this.$refs.formulario.scrollIntoView({ behavior: 'smooth' });
-          });
-        }
-      },
-      created() {
-       this.listarTatuadores(); 
+export default {
+  name: 'TatuadoresVista',
+  components: {
+    PedirCita
+  },
+  data () {
+    return {
+      listaTatuadores: [],
+      imagenes: ['https://picsum.photos/id/1011/200/200', 'https://picsum.photos/id/1027/200/200', 'https://picsum.photos/id/1005/200/200'],
+      formularioVisible: false,
+      idTatuadorSeleccionado: null,
+      error: ''
+    }
+  },
+  methods: {
+    async listarTatuadores () {
+      try {
+        // Solo se muestran los tatuadores en activo.
+        this.listaTatuadores = await tatuadoresApi.listar({ activo: true })
+      } catch (e) {
+        this.error = e.message
       }
-    };
+    },
+    mostrarCita (idTatuador) {
+      const mismoTatuador = this.idTatuadorSeleccionado === idTatuador
+      this.formularioVisible = !(this.formularioVisible && mismoTatuador)
+      this.idTatuadorSeleccionado = idTatuador
+      if (this.formularioVisible) {
+        this.$nextTick(() => this.$refs.formulario.scrollIntoView({ behavior: 'smooth' }))
+      }
+    }
+  },
+  created () {
+    this.listarTatuadores()
+  }
+}
 </script>
-  
+
 <style>
 #contenedorTatuadores{
   display: flex;
@@ -151,4 +147,11 @@ import PedirCita from '@/components/PedirCita.vue';
 
 }
 
+</style>
+<style scoped>
+.mensajeError {
+  color: #b71c1c;
+  font-weight: bold;
+  text-align: center;
+}
 </style>

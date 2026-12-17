@@ -3,8 +3,8 @@
     <h1 class="tituloPag">GALERIA</h1>
     <div class="galeria">
       <div class="cuadroimagen">
-        <div v-for="elem in imagenes" :key="elem.ID_Imagen">
-          <img :src="'data:image/png;base64,' + elem.imagenes" alt="tattoo" />
+        <div v-for="elem in imagenes" :key="elem.idImagen">
+          <img :src="'data:image/png;base64,' + elem.imagenes" :alt="elem.descripcion || 'tattoo'" />
         </div>
         <div>
             <img src="../assets/ImagenesTattoos/realista2.jpg" alt="tattoo8" />
@@ -33,26 +33,29 @@
 </template>
   
 <script>
+import { imagenesApi } from '../api/servicios'
+
 export default {
-  name: "galeriaVista",
-  data() {
+  name: 'galeriaVista',
+  data () {
     return {
-      imagenes: [],
-      img: "",
-      img2: "",
-    };
+      imagenes: []
+    }
   },
   methods: {
-    recogerImagenes() {
-        fetch('http://localhost:8080/tiendaTattoos/imagenes')
-                    .then(response => response.json())
-                    .then(json => this.imagenes = json);
-    },
+    async recogerImagenes () {
+      try {
+        this.imagenes = await imagenesApi.listar()
+      } catch (e) {
+        // La galería sigue mostrando las imágenes estáticas aunque falle la API.
+        this.imagenes = []
+      }
+    }
   },
-  created() {
-    this.recogerImagenes();
-  },
-};
+  created () {
+    this.recogerImagenes()
+  }
+}
 </script>
   
 <style scoped>

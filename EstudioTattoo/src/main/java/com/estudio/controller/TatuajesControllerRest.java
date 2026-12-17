@@ -1,119 +1,70 @@
 package com.estudio.controller;
 
-import java.sql.SQLException;
+import java.net.URI;
 import java.util.List;
 
-import javax.naming.NamingException;
-
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.ui.ModelMap;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.estudio.dtos.ColorTamanoDTO;
 import com.estudio.dtos.TatuajesDTO;
-import com.estudio.entities.TatuajesEntity;
-import com.estudio.negocio.ITatuajesService;
-import com.estudio.repositories.ITatuajesRepository;
+import com.estudio.dtos.request.CalculoPrecioRequest;
+import com.estudio.dtos.request.TatuajeRequest;
+import com.estudio.seguridad.UsuarioActual;
+import com.estudio.servicio.ITatuajesService;
 
+import jakarta.validation.Valid;
+
+/**
+ * Lectura y cálculo de precio públicos. Crear requiere estar autenticado (el
+ * cliente queda como creador del diseño); editar, ser ADMIN o el creador.
+ */
 @RestController
+@RequestMapping("/tatuajes")
 public class TatuajesControllerRest {
 
-	@Autowired
-	private ITatuajesRepository tatuajesRepository;
-	
-	@Autowired
-	ITatuajesService tatuajesService;
-	
-	/********************************* LISTAR TATUAJES ******************************************/
-	
-	@GetMapping(value = "/tatuajes", params = {"idTatuajes", "descripcion", "color", "tamano", "precio"})
-	public List<TatuajesDTO> obtenerTatuajesConFiltros(
-			@RequestParam (value="idTatuajes",required=false)Integer idTatuajes,
-			@RequestParam (value="descripcion",required=false)String descripcion,
-			@RequestParam (value="color",required=false)String color,
-			@RequestParam (value="tamano",required=false)double tamano,
-			@RequestParam (value="precio",required=false)double precio) {
-		
-		if ("".equals(descripcion)) descripcion = null;
-        if ("".equals(color)) color = null;
-		
-		List<TatuajesDTO> tatu = tatuajesRepository.buscarTatuajes(idTatuajes, descripcion, color, tamano, precio);
-		
-		return tatu;
-	}
-	
-	//http://localhost:8080/tiendaTattoos/tatuajes/2
-	
-	@GetMapping(value="/tatuajes/{idTatuajes}")
-	public ResponseEntity<TatuajesEntity> obtenerTatuajesPorId(@PathVariable("idTatuajes")Integer idTatuajes){
-		
-		TatuajesEntity tatu = tatuajesRepository.findById(idTatuajes).get();
-		
-		return new ResponseEntity<>(tatu, HttpStatus.OK);
-		
-	}
-	
-	//http://localhost:8080/tiendaTattoos/tatuajes
-	
-	@GetMapping(value="/tatuajes")
-	public Iterable<TatuajesEntity> obtenerTodosTatuajes(){
-		
-		Iterable<TatuajesEntity> tatu = tatuajesRepository.findAll();
-		
-		return tatu;
-		
-	}
-	
-	/********************************* INSERTAR TATUAJES ******************************************/
+	private final ITatuajesService tatuajesService;
 
-	@PostMapping("/tatuajes")
-	public ResponseEntity insertarTatuaje(@RequestBody TatuajesEntity tatuajes)throws ClassNotFoundException, SQLException, NamingException {
-		
-		Integer resul = tatuajesService.insertarTatuajes(tatuajes.getDescripcion(), tatuajes.getColor().toString(), tatuajes.getTamano(), tatuajes.getPrecio());
-		
-		if (resul >=1) {			
-			return new ResponseEntity<>("Tatuaje insertado correctamente", HttpStatus.OK);
-		}else {
-			return new ResponseEntity<>("Tatuaje no se inserto correctamente", HttpStatus.NOT_IMPLEMENTED);
-		}
-		
+	public TatuajesControllerRest(ITatuajesService tatuajesService) {
+		this.tatuajesService = tatuajesService;
 	}
-	
-	/********************************* ACTUALIZAR TATUAJES ******************************************/
 
-	@PutMapping("/tatuajes")
-	public ResponseEntity actualizarTatuaje(@RequestBody TatuajesEntity tatuajes)throws ClassNotFoundException, SQLException, NamingException {
-		
-		Integer resul = tatuajesService.actualizarTatuajes(tatuajes.getIdTatuajes(), tatuajes.getDescripcion(), tatuajes.getColor().toString(), tatuajes.getTamano(), tatuajes.getPrecio());
-
-		if (resul >=1) {			
-			return new ResponseEntity<>("Tatuaje actualizado correctamente", HttpStatus.OK);
-		}else {
-			return new ResponseEntity<>("Tatuaje no se actualizado correctamente", HttpStatus.NOT_IMPLEMENTED);
-		}
+	/** Filtros opcionales; "tamano" y "precio" son valores mínimos. */
+	@GetMapping
+	public List<TatuajesDTO> buscar(
+			@RequestParam(required = false) Integer idTatuajes,
+			@RequestParam(required = false) String descripcion,
+			@RequestParam(required = false) Integer color,
+			@RequestParam(required = false) Double tamano,
+			@RequestParam(required = false) Double precio) {
+		return tatuajesService.buscar(idTatuajes, descripcion, color, tamano, precio);
 	}
-	
-	/********************************* 	CALCULAR PRECIO ******************************************/
-	
-	@PostMapping("/tatuajes/calcularPrecio")
-	public @ResponseBody Double calcularPrecio(ModelMap model, @RequestBody ColorTamanoDTO colorTamano)throws ClassNotFoundException, SQLException {
-		Integer color = colorTamano.getColor();
-        double tamano = colorTamano.getTamano();
 
-        double precio = tatuajesService.calcularPrecio(color, tamano);
-        return precio;
-        
+	@GetMapping("/{id}")
+	public TatuajesDTO obtener(@PathVariable Integer id) {
+		return tatuajesService.obtener(id);
 	}
-	
-	
-	
+
+	@PostMapping
+	public ResponseEntity<TatuajesDTO> crear(@Valid @RequestBody TatuajeRequest datos, Authentication auth) {
+		TatuajesDTO creado = tatuajesService.crear(datos, UsuarioActual.de(auth));
+		return ResponseEntity.created(URI.create("/tatuajes/" + creado.idTatuajes())).body(creado);
+	}
+
+	@PutMapping
+	public TatuajesDTO actualizar(@Valid @RequestBody TatuajeRequest datos, Authentication auth) {
+		return tatuajesService.actualizar(datos, UsuarioActual.de(auth));
+	}
+
+	@PostMapping("/calcularPrecio")
+	public double calcularPrecio(@Valid @RequestBody CalculoPrecioRequest datos) {
+		return tatuajesService.calcularPrecio(datos.color(), datos.tamano());
+	}
 }
