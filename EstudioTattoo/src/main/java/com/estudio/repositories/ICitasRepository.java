@@ -39,5 +39,8 @@ public interface ICitasRepository extends CrudRepository<CitasEntity, Integer>{
 
 	/** ¿El tatuaje pertenece a alguna cita de este cliente? */
 	public boolean existsByTatuajes_IdTatuajesAndCliente_IdClientes(Integer idTatuajes, Integer idClientes);
+
+	/** ¿Algún OTRO cliente tiene una cita con este tatuaje? */
+	public boolean existsByTatuajes_IdTatuajesAndCliente_IdClientesNot(Integer idTatuajes, Integer idClientes);
 	
 }

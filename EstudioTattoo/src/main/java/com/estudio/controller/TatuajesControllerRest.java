@@ -110,8 +110,7 @@ public class TatuajesControllerRest {
 		if (!tatuajesRepository.existsById(tatuajes.idTatuajes())) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Tatuaje no encontrado");
 		}
-		if (!UsuarioActual.esAdmin(auth) && !citasRepository
-				.existsByTatuajes_IdTatuajesAndCliente_IdClientes(tatuajes.idTatuajes(), UsuarioActual.id(auth))) {
+		if (!UsuarioActual.esAdmin(auth) && !esTatuajeExclusivoDe(tatuajes.idTatuajes(), UsuarioActual.id(auth))) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No tienes permiso sobre este tatuaje");
 		}
 		
@@ -125,6 +124,16 @@ public class TatuajesControllerRest {
 		}
 	}
 	
+	/**
+	 * Un cliente solo puede editar un tatuaje si lo usa en alguna cita suya y
+	 * NINGÚN otro cliente lo usa. Así, reservar un tatuaje compartido o del
+	 * catálogo no da derecho a modificarlo para los demás.
+	 */
+	private boolean esTatuajeExclusivoDe(Integer idTatuaje, Integer idCliente) {
+		return citasRepository.existsByTatuajes_IdTatuajesAndCliente_IdClientes(idTatuaje, idCliente)
+				&& !citasRepository.existsByTatuajes_IdTatuajesAndCliente_IdClientesNot(idTatuaje, idCliente);
+	}
+
 	/********************************* 	CALCULAR PRECIO ******************************************/
 	
 	@PostMapping("/tatuajes/calcularPrecio")
