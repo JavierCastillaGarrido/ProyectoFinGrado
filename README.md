@@ -104,6 +104,8 @@ docker compose up --build
 
 `BBDD.sql` se carga solo la primera vez, cuando el volumen está vacío. Para reiniciar los datos de ejemplo, ejecuta `docker compose down -v`.
 
+Si quieres usar solo el MySQL del compose (`docker compose up db`) y arrancar el backend en local, pon en tu `.env` `DB_URL=jdbc:mysql://localhost:3307/estudio_tattoo?serverTimezone=UTC` (o el puerto que hayas puesto en `DB_HOST_PORT`).
+
 ### Opción B · En local
 
 Requisitos: JDK 17, MySQL 8 y Node.js 20 o 22 LTS.
