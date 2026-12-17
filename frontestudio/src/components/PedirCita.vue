@@ -2,336 +2,182 @@
     <div class="divformulario">
         <h1 class="tituloPag">Formulario Citas</h1>
         <div class="formulario">
-            <form @submit.prevent="pedirCita()">
+            <div v-if="!logeado" class="avisoSesion">
+                <p>Para pedir cita necesitas una cuenta.</p>
+                <router-link :to="{ name: 'Login', query: { volver: $route.fullPath } }">Inicia sesión o regístrate</router-link>
+            </div>
+            <form v-else @submit.prevent="pedirCita">
                 <div class="info">
                     <div class="infoclient">
                         <h2>Información cliente</h2>
-                        <label for="nombrec">Nombre: </label><br>
-                        <input type="text" name="nombrec" id="nombrec" v-model="nombrec" required> <br><br>
-                        <label for="apellidos">Apellidos: </label><br>
-                        <input type="text" name="apellidos" id="apellidos" v-model="apellidos" required> <br><br>
-                        <label for="telefono">Teléfono: </label><br>
-                        <input type="tel" name="telefono" id="telefono" v-model="telefono" required> <br><br>
-                        <label for="email">Correo electronico: </label><br>
-                        <input type="email" name="email" id="email" v-model="email" required> <br><br>
+                        <p><strong>{{ usuario.nombre }} {{ usuario.apellidos }}</strong></p>
+                        <p>{{ usuario.email }}</p>
+                        <p v-if="usuario.telefono">{{ usuario.telefono }}</p>
                     </div>
                     <div class="infoTatus">
                         <h2>Información Tatuaje</h2>
                         <label for="descrip">Descripción del tatuaje: </label><br>
-                        <textarea name="descrip" id="descrip" cols="33" rows="3" v-model="descrip" required placeholder="Un dragon en el hombro/ una flor en la muñeca"></textarea> <br><br>
+                        <textarea name="descrip" id="descrip" cols="33" rows="3" v-model.trim="descrip" maxlength="45" required placeholder="Un dragón en el hombro / una flor en la muñeca"></textarea> <br><br>
                         <label for="color">Color:</label><br>
-                        <input type="checkbox" name="color" id="color" v-model="color" :on-change="calcularPrecio()"> <br><br>
-                        <label for="tamano">Tamaño:</label><br>
-                        <input type="number" required v-model="tamano" placeholder="ejem: 5.2" :on-change="calcularPrecio()" min="0.1"> <br><br>
+                        <input type="checkbox" name="color" id="color" v-model="color"> <br><br>
+                        <label for="tamano">Tamaño (cm):</label><br>
+                        <input type="number" id="tamano" required v-model.number="tamano" placeholder="ejem: 5.2" min="0.1" step="0.1"> <br><br>
                         <label for="precio">Precio Total:</label> <br>
-                        <input type="text" name="precio" id="precio" v-model="precio" disabled>
+                        <input type="text" name="precio" id="precio" :value="precio !== null ? precio + ' €' : ''" disabled>
                     </div>
                     <div class="infoCitas">
                         <h2>Información Cita</h2>
-                        <label for="tatuador">Nombre del Tatudor:</label><br>
-                        <select name="tatuador" id="tatuador" v-if="(nomTatuador == '')" v-model="nomTatuador" required>
-                            <option value="" selected disabled>Seleccione una tatuador</option>
-                            <option v-for="item in listaTatuadores" :key="item.idTatuadores" :value="item.nombre"> {{ item.nombre }}</option>
-                        </select>  
-                        <select name="tatuador" id="tatuador" v-if="(nomTatuador != '')" required>
-                            <option :value="nomTatuador" selected >{{ nomTatuador }}</option>
-                        </select> <br><br> 
-            
+                        <label for="tatuador">Tatuador:</label><br>
+                        <select name="tatuador" id="tatuador" v-model="idTatuador" required>
+                            <option :value="null" disabled>Seleccione un tatuador</option>
+                            <option v-for="item in listaTatuadores" :key="item.idTatuadores" :value="item.idTatuadores">{{ item.nombre }} {{ item.apellidos }}</option>
+                        </select> <br><br>
                         <label for="fecha">Fecha de Cita:</label><br>
-                        <input type="date" name="fecha" id="fecha" required v-model="fecha" :min="fechaHoy" :on-change="comprobarFecha()">
+                        <input type="date" name="fecha" id="fecha" required v-model="fecha" :min="fechaHoy" :disabled="!idTatuador">
+                        <p v-if="fechaOcupada" class="mensajeError">Ese día el tatuador ya tiene cita. Elige otra fecha.</p>
                     </div>
                 </div>
-                <button type="submit" class="botonCita">Pedir cita</button>
+                <button type="submit" class="botonCita" :disabled="enviando || fechaOcupada">Pedir cita</button>
+                <p v-if="mensaje" class="mensajeOk" role="status">{{ mensaje }}</p>
+                <p v-if="error" class="mensajeError" role="alert">{{ error }}</p>
             </form>
         </div>
     </div>
 </template>
 
 <script>
+    import { citasApi, tatuadoresApi, tatuajesApi } from '../api/servicios'
+    import { sesion } from '../api/sesion'
+    import { hoyISO } from '../api/fechas'
+
     export default {
-        props: ["nombreTatuadores"],
-        data(){
-            return{
-                nomTatuador: "",
-                fechaHoy: "",
-                listaCitas:[],
-                listaTatuadores:[],
-                listaClientes:[],
-                listaTatuajes:[],
-                nombrec:"",
-                apellidos: "",
-                telefono: "",
-                email: "",
-                descrip: "",
-                color: null,
-                tamano: "",
-                precio: 0,
-                fecha: ""    
-
+        name: 'PedirCita',
+        props: {
+            /** Tatuador preseleccionado desde la tarjeta de TatuadoresVista. */
+            idTatuadorInicial: { type: Number, default: null }
+        },
+        data () {
+            return {
+                fechaHoy: hoyISO(),
+                listaTatuadores: [],
+                fechasOcupadas: [],
+                idTatuador: this.idTatuadorInicial,
+                descrip: '',
+                color: false,
+                tamano: null,
+                precio: null,
+                fecha: '',
+                enviando: false,
+                tatuajePendiente: null,
+                mensaje: '',
+                error: ''
             }
         },
-        /* reaccionar a los cambios en el nombreTatuadores y actualiza automaticamente */
+        computed: {
+            logeado () {
+                return Boolean(sesion.token)
+            },
+            usuario () {
+                return sesion.usuario || {}
+            },
+            fechaOcupada () {
+                return Boolean(this.fecha) && this.fechasOcupadas.includes(this.fecha)
+            }
+        },
         watch: {
-            nombreTatuadores: function(newVal) {
-                this.nomTatuador = newVal;
+            idTatuadorInicial (nuevo) {
+                this.idTatuador = nuevo
+            },
+            idTatuador () {
+                this.cargarFechasOcupadas()
+            },
+            color () {
+                this.calcularPrecio()
+            },
+            tamano () {
+                this.calcularPrecio()
             }
         },
-        methods:{
-            rellenarListas() {
-                fetch('http://localhost:8080/tiendaTattoos/citas')
-                    .then(response => response.json())
-                    .then(json => this.listaCitas = json);
-
-                fetch('http://localhost:8080/tiendaTattoos/tatuadores')
-                    .then(response => response.json())
-                    .then(json => this.listaTatuadores = json);
-
-                fetch('http://localhost:8080/tiendaTattoos/clientes')
-                    .then(response => response.json())
-                    .then(json => this.listaClientes = json);
-
-
-                fetch('http://localhost:8080/tiendaTattoos/tatuajes')
-                    .then(response => response.json())
-                    .then(json => this.listaTatuajes = json);
-            },
-            calcularPrecio(){
-                if(this.tamano == 0 || this.tamano === "") {
-                    return;
-                }
-
-                var datos ={
-                    color: this.color ? 1 : 0,
-                    tamano: this.tamano
-                };
-                fetch('http://localhost:8080/tiendaTattoos/tatuajes/calcularPrecio', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify(datos) 
-                }).then(response => {
-                    if (!response.ok) {
-                        throw new Error('Error en la respuesta del servidor: ' + response.statusText);
-                    }
-                    return response.text(); 
-                })
-                .then(data => {
-                    this.precio = data;
-                })
-                .catch(error => {
-                    console.error('Error al calcular el precio:', error);
-                });
-            },
-
-            comprobarFecha(){
-                for (let i = 0; i < this.listaCitas.length; i++) {
-                    if (this.listaCitas[i].fecha === this.fecha) {
-                        alert("Fecha no disponible. Seleccione otra porfavor");
-                        this.fecha = "";
-                        break;
-                    }
+        methods: {
+            async cargarTatuadores () {
+                try {
+                    this.listaTatuadores = await tatuadoresApi.listar({ activo: true })
+                } catch (e) {
+                    this.error = e.message
                 }
             },
-
-            async pedirCita(){
-
-                var nuevaCita = {
-                    fecha: this.fecha,
-                    activo: 1,
-                    cliente: 0,
-                    tatuador: 0,
-                    tatuajes: 0
+            async cargarFechasOcupadas () {
+                if (!this.logeado || !this.idTatuador) {
+                    this.fechasOcupadas = []
+                    return
                 }
-
-                /*********************************** GESTIÓN DEL CLIENTE ***************************/
-
-                let regis = false;
-
-                this.listaClientes.forEach(element => {
-                    if (element.email.toLowerCase() === this.email.toLowerCase()){
-                        regis = true;
-                        nuevaCita.cliente = element.idClientes
-                    }
-                });
-
-                var cliente;
-
-                if (regis){
-
-                    let clienteSele = this.listaClientes[(nuevaCita.cliente - 1)];
-
-                    cliente = {
-                        idClientes: nuevaCita.cliente,
-                        nombre: this.nombrec,
-                        apellidos: this.apellidos,
-                        telefono: this.telefono,
-                        email: this.email,
-                        password: clienteSele.password
-                    }
-
-                    await fetch('http://localhost:8080/tiendaTattoos/clientes', {
-                        method: 'PUT',
-                        headers: {
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify(cliente)
-                    })
-                    .then(response => response.text())  
-                    .then(text => {
-                        if (text === 'Cliente actualizado correctamente') {
-                            console.log(text)
-                        } else {
-                            console.error('Unexpected response:', text);  
-                        }
-                    })
-                    .catch((error) => {
-                        console.error('Error:', error);
-                        alert("Error al editar el Cliente. Por favor, inténtelo de nuevo.");
-                    });
-
-                }else{
-
-                    cliente = {
-                        nombre: this.nombrec,
-                        apellidos: this.apellidos,
-                        telefono: this.telefono,
-                        email: this.email,
-                        password: prompt("Introduce una contraseña: ")
-                    }
-
-                    await fetch('http://localhost:8080/tiendaTattoos/clientes', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify(cliente)
-                    })
-                    .then(response => response.text())  
-                    .then(text => {
-                        if (text === 'Cliente insertado correctamente') {
-                            console.log(text)
-                        } else {
-                            console.error('Unexpected response:', text);  
-                        }
-                    })
-                    .catch((error) => {
-                        console.error('Error:', error);
-                        alert("Error al insertar el Cliente. Por favor, inténtelo de nuevo.");
-                    });
-
-                    this.rellenarListas();
-
-                    let nuevoCliente;
-                    await fetch('http://localhost:8080/tiendaTattoos/clientes/' + (this.listaClientes.length+1))
-                    .then(response => response.json())
-                    .then(json => nuevoCliente = json);
-
-                    nuevaCita.cliente = nuevoCliente.idClientes;
+                try {
+                    this.fechasOcupadas = await citasApi.fechasOcupadas(this.idTatuador)
+                } catch (e) {
+                    this.fechasOcupadas = []
                 }
-
-                this.nombrec = "";
-                this.apellidos = "";
-                this.telefono = "";
-                this.email = "";
-                regis = false;
-
-                /*********************************** GESTIÓN DEL TATUAJE ***************************/
-
-                var tatuaje = {
-                    descripcion: this.descrip,
-                    color: this.color ? 1 : 0,
-                    tamano: this.tamano,
-                    precio: this.precio,
-                };
-
-                await fetch('http://localhost:8080/tiendaTattoos/tatuajes', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify(tatuaje)
-                    })
-                    .then(response => response.text())  
-                    .then(text => {
-                        if (text === 'Tatuaje insertado correctamente') {
-                            console.log(text)
-                        } else {
-                            console.error('Unexpected response:', text);  
-                        }
-                    })
-                    .catch((error) => {
-                        console.error('Error:', error);
-                        alert("Error al insertar el Tatuaje. Por favor, inténtelo de nuevo.");
-                    });
-
-                this.rellenarListas();
-
-                let nuevoTatu;
-                await fetch('http://localhost:8080/tiendaTattoos/tatuajes/' + (this.listaTatuajes.length+1))
-                .then(response => response.json())
-                .then(json => nuevoTatu = json);
-                nuevaCita.tatuajes = nuevoTatu.idTatuajes;
-
-                this.descrip = "",
-                this.color = null,
-                this.tamano = "",
-                this.precio = 0;
-   
-                if(this.nomTatuador === ""){
-                    alert("Seleccione un tatuador");
-                    return;
+            },
+            async calcularPrecio () {
+                if (!(this.tamano > 0)) {
+                    this.precio = null
+                    return
                 }
+                try {
+                    this.precio = await tatuajesApi.calcularPrecio(this.color ? 1 : 0, this.tamano)
+                } catch (e) {
+                    this.precio = null
+                }
+            },
+            validar () {
+                if (!this.idTatuador) return 'Seleccione un tatuador'
+                if (!(this.tamano > 0)) return 'El tamaño debe ser mayor que 0'
+                if (!this.fecha || this.fecha < this.fechaHoy) return 'La fecha no puede estar en el pasado'
+                if (this.fechaOcupada) return 'Ese día el tatuador ya tiene cita'
+                return null
+            },
+            async pedirCita () {
+                this.mensaje = ''
+                this.error = this.validar() || ''
+                if (this.error) return
 
-                this.listaTatuadores.forEach(element => {
-                    if (element.nombre.toLowerCase() === this.nomTatuador.toLowerCase()) {
-                        nuevaCita.tatuador = element.idTatuadores;
+                this.enviando = true
+                try {
+                    // 1) Se da de alta el diseño (el servidor calcula el precio y guarda al cliente
+                    //    como creador). Si un intento anterior creó ya este mismo diseño pero la cita
+                    //    falló, se reutiliza para no dejar tatuajes duplicados.
+                    const datosTatuaje = { descripcion: this.descrip, color: this.color ? 1 : 0, tamano: this.tamano }
+                    const clave = JSON.stringify(datosTatuaje)
+                    let tatuaje = this.tatuajePendiente && this.tatuajePendiente.clave === clave
+                        ? this.tatuajePendiente.tatuaje
+                        : null
+                    if (!tatuaje) {
+                        tatuaje = await tatuajesApi.crear(datosTatuaje)
+                        this.tatuajePendiente = { clave, tatuaje }
                     }
-                });
-
-                this.fecha = "";
-                this.nomTatuador = "";
-                
-                await fetch('http://localhost:8080/tiendaTattoos/citas', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify(nuevaCita)
+                    // 2) Se reserva la cita con el id real devuelto por la API.
+                    const cita = await citasApi.crear({
+                        fecha: this.fecha,
+                        idTatuador: this.idTatuador,
+                        idTatuaje: tatuaje.idTatuajes
                     })
-                    .then(response => response.text())  
-                    .then(text => {
-                        if (text === 'Cita insertada correctamente') {
-                            console.log(text)
-                            alert(text);
-                        } else {
-                            console.error('Unexpected response:', text);  
-                        }
-                    })
-                    .catch((error) => {
-                        console.error('Error:', error);
-                        alert("Error al insertar la Cita. Por favor, inténtelo de nuevo.");
-                    });
-                
-                    this.rellenarListas();
+                    this.tatuajePendiente = null
+                    this.mensaje = `Cita reservada para el ${cita.fecha}. Precio: ${tatuaje.precio} €. Puedes verla en "Mi cuenta".`
+                    this.descrip = ''
+                    this.color = false
+                    this.tamano = null
+                    this.fecha = ''
+                    await this.cargarFechasOcupadas()
+                } catch (e) {
+                    this.error = e.detalle || e.message
+                    if (e.status === 409) await this.cargarFechasOcupadas()
+                } finally {
+                    this.enviando = false
+                }
             }
         },
-        created(){
-            this.rellenarListas();
-            this.nomTatuador = this.nombreTatuadores;
-
-            let nombreCliente = localStorage.getItem("nombre");
-            if (nombreCliente != null){
-                this.nombrec = localStorage.getItem("nombre");
-                this.apellidos = localStorage.getItem("apellidos");
-                this.telefono = localStorage.getItem("telefono");
-                this.email = localStorage.getItem("email");
-                this.password = localStorage.getItem("password");
-            }
-
-            let hoy = new Date();
-            let dia = String(hoy.getDate()).padStart(2, '0');
-            let mes = String(hoy.getMonth() + 1).padStart(2, '0');
-            let año = hoy.getFullYear();
-            this.fechaHoy = `${año}-${mes}-${dia}`;
+        created () {
+            this.cargarTatuadores()
+            this.cargarFechasOcupadas()
         }
     }
 </script>
@@ -408,4 +254,18 @@
   
 }
 
+</style>
+<style scoped>
+.avisoSesion {
+    text-align: center;
+    padding: 2%;
+}
+.mensajeOk {
+    color: #1b5e20;
+    font-weight: bold;
+}
+.mensajeError {
+    color: #b71c1c;
+    font-weight: bold;
+}
 </style>

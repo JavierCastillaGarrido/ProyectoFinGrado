@@ -13,7 +13,8 @@ public interface ICitasService {
 	List<CitasDTO> buscar(Integer id, LocalDate fecha, Integer cliente, Integer tatuador, Integer tatuaje,
 			Boolean activo, UsuarioAutenticado usuario);
 
-	List<LocalDate> fechasOcupadas();
+	/** Días ocupados de un tatuador (o de todo el estudio si tatuador es null). */
+	List<LocalDate> fechasOcupadas(Integer tatuador);
 
 	CitasDTO obtener(Integer id, UsuarioAutenticado usuario);
 

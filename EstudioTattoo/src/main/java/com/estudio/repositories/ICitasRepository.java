@@ -28,14 +28,16 @@ public interface ICitasRepository extends JpaRepository<CitasEntity, Integer> {
 			@Param("tatuaje") Integer tatuaje,
 			@Param("activo") Boolean activo);
 
-	/** Fechas con alguna cita activa (disponibilidad, sin datos de clientes). */
-	@Query("SELECT DISTINCT c.fecha FROM CitasEntity c WHERE c.activo = true ORDER BY c.fecha")
-	List<LocalDate> buscarFechasOcupadas();
+	/** Fechas con alguna cita activa (de un tatuador si se indica), sin datos de clientes. */
+	@Query("SELECT DISTINCT c.fecha FROM CitasEntity c WHERE c.activo = true "
+			+ "AND (:tatuador IS NULL OR c.tatuador.idTatuadores = :tatuador) ORDER BY c.fecha")
+	List<LocalDate> buscarFechasOcupadas(@Param("tatuador") Integer tatuador);
 
-	/** ¿Hay otra cita activa ese día? (excluyendo la propia al editar). */
+	/** Citas activas de un tatuador ese día (excluyendo la propia al editar). Regla: una por tatuador y día. */
 	@Query("SELECT COUNT(c) FROM CitasEntity c WHERE c.activo = true AND c.fecha = :fecha "
-			+ "AND (:excluir IS NULL OR c.idCitas <> :excluir)")
-	long contarCitasActivasEnFecha(@Param("fecha") LocalDate fecha, @Param("excluir") Integer excluirIdCita);
+			+ "AND c.tatuador.idTatuadores = :tatuador AND (:excluir IS NULL OR c.idCitas <> :excluir)")
+	long contarCitasActivasDelTatuadorEnFecha(@Param("fecha") LocalDate fecha, @Param("tatuador") Integer tatuador,
+			@Param("excluir") Integer excluirIdCita);
 
 	/** ¿Algún OTRO cliente tiene una cita con este tatuaje? */
 	boolean existsByTatuajes_IdTatuajesAndCliente_IdClientesNot(Integer idTatuajes, Integer idClientes);

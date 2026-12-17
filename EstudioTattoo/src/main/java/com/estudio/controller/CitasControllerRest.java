@@ -48,10 +48,10 @@ public class CitasControllerRest {
 		return citasService.buscar(idCitas, fecha, cliente, tatuador, tatuaje, activo, UsuarioActual.de(auth));
 	}
 
-	/** Días con alguna cita activa, sin datos personales. */
+	/** Días con alguna cita activa del tatuador indicado (o de todos), sin datos personales. */
 	@GetMapping("/ocupadas")
-	public List<LocalDate> fechasOcupadas() {
-		return citasService.fechasOcupadas();
+	public List<LocalDate> fechasOcupadas(@RequestParam(required = false) Integer tatuador) {
+		return citasService.fechasOcupadas(tatuador);
 	}
 
 	@GetMapping("/{id}")

@@ -2,32 +2,31 @@
   <div class="pagina">
     <div id="menu">
       <nav>
-        <div class="objMenu" @click="cambiarVistaLogeado(0)">
-          <router-link to="/">Home</router-link> 
+        <div class="objMenu">
+          <router-link to="/">Home</router-link>
         </div>
-        <div class="objMenu" @click="cambiarVistaLogeado(0)">
-          <router-link to="/galeria">Galeria</router-link> 
+        <div class="objMenu">
+          <router-link to="/galeria">Galeria</router-link>
         </div>
-        <div class="objMenu" @click="cambiarVistaLogeado(0)"> 
-          <router-link to="/tatuadores">Tatuadores</router-link> 
+        <div class="objMenu">
+          <router-link to="/tatuadores">Tatuadores</router-link>
         </div>
-        <div class="objMenu" @click="cambiarVistaLogeado(0)">
-          <router-link to="/nosotros">Sobre Nosotros</router-link> 
+        <div class="objMenu">
+          <router-link to="/nosotros">Sobre Nosotros</router-link>
         </div>
-        <div class="objMenu nolinea" @click="cambiarVistaLogeado(1)">
-          <a>{{texto}}</a>
+        <div class="objMenu nolinea">
+          <router-link :to="logeado ? '/user' : '/login'">{{ logeado ? 'Mi cuenta' : 'Login' }}</router-link>
         </div>
-      </nav> 
+      </nav>
     </div>
     <div id="vistas">
-      <router-view v-if="mostrar" @logout="cerrarSesion"/>
-      <login v-if="mostrarlog" @usuarioLogeado="cambiarLogin" ></login>
+      <router-view />
     </div>
     <div id="footer">
       <div class="copy">
         ©2023-2024 Drawtatoo - Javier - Jorge | Drawtatoo es una empresa de tatuajes | All rights reserved - Todos los derechos reservados
       </div>
-      <div class="redes">   
+      <div class="redes">
           <a href="#"><img src="./assets/icon-facebook.png" alt="face"></a>
           <a href="#"><img src="./assets/icon-instagram.png" alt="insta"></a>
           <a href="#"><img src="./assets/icon-twitter.png" alt="twt"></a>
@@ -37,60 +36,15 @@
 </template>
 
 <script>
-import login from "./components/LoginComponent.vue";
-
+import { sesion } from './api/sesion'
 
 export default {
-  components: {
-    login
-  },
-  data() {
-    return {
-      login: false,
-      mostrar: true,
-      mostrarlog: false,
-      texto: "Login",
-      email: ""
-    };
-  },
-  methods: {
-    cerrarSesion(texto) {
-      console.log(texto);
-      this.login = false;
-      this.mostrar = true;
-      this.mostrarlog = false;
-      this.texto = "Login";
-      this.email = "";
-      localStorage.clear();
-      this.$router.push('/login');
-    },
-    cambiarLogin(email) {
-      this.email = email;
-      this.login = true;
-      this.texto = "User";
-      this.mostrar = true;
-      this.mostrarlog = false;
-      this.$router.push({ name: "User", params: { email: this.email } });
-    },
-    async cambiarVistaLogeado(boolean) {
-      if (boolean === 1) {
-        if (!this.login) {
-          this.mostrar = false;
-          this.mostrarlog = true;
-        } else {
-          this.$router.push({ name: "User", params: { email: this.email } });
-        }
-      } else {
-        this.mostrar = true;
-        this.mostrarlog = false;
-      }
+  computed: {
+    logeado () {
+      return Boolean(sesion.token)
     }
-  },
-  created() {
-    this.email = "";
-    localStorage.clear();
   }
-};
+}
 </script>
 
 <style>

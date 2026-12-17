@@ -49,8 +49,8 @@ public class CitasService implements ICitasService {
 	}
 
 	@Override
-	public List<LocalDate> fechasOcupadas() {
-		return citasRepository.buscarFechasOcupadas();
+	public List<LocalDate> fechasOcupadas(Integer tatuador) {
+		return citasRepository.buscarFechasOcupadas(tatuador);
 	}
 
 	@Override
@@ -96,8 +96,9 @@ public class CitasService implements ICitasService {
 
 	private void aplicar(CitaRequest datos, CitasEntity cita, UsuarioAutenticado usuario) {
 		boolean activa = datos.activoOPorDefecto();
-		if (activa && citasRepository.contarCitasActivasEnFecha(datos.fecha(), cita.getIdCitas()) > 0) {
-			throw new ConflictoException("La fecha " + datos.fecha() + " ya está reservada");
+		if (activa && citasRepository.contarCitasActivasDelTatuadorEnFecha(datos.fecha(), datos.idTatuador(),
+				cita.getIdCitas()) > 0) {
+			throw new ConflictoException("El tatuador ya tiene una cita el " + datos.fecha());
 		}
 
 		cita.setFecha(datos.fecha());
