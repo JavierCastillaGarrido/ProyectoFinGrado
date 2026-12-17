@@ -2,8 +2,7 @@ package com.estudio.controller;
 
 import java.sql.SQLException;
 import java.util.List;
-
-import javax.naming.NamingException;
+import java.util.stream.StreamSupport;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -16,12 +15,16 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.estudio.dtos.TatuadoresDTO;
-import com.estudio.entities.TatuadoresEntity;
+import com.estudio.dtos.request.TatuadorRequest;
 import com.estudio.negocio.ITatuadoresService;
 import com.estudio.repositories.ITatuadoresRepository;
 
+import jakarta.validation.Valid;
+
+/** Lectura pública; alta, edición y baja solo para ADMIN (ver SecurityConfig). */
 @RestController
 public class TatuadoresControllerRest {
 
@@ -57,62 +60,70 @@ public class TatuadoresControllerRest {
 	}
 	
 	@GetMapping(value="/tatuadores/{idTatuadores}")
-	public ResponseEntity<TatuadoresEntity> obtenerTatuadoresPorId(@PathVariable("idTatuadores")Integer idTatuadores){
+	public ResponseEntity<TatuadoresDTO> obtenerTatuadoresPorId(@PathVariable("idTatuadores")Integer idTatuadores){
 		
-		TatuadoresEntity tatuado = tatuadoresRepository.findById(idTatuadores).get();
+		TatuadoresDTO tatuado = TatuadoresDTO.desde(tatuadoresRepository.findById(idTatuadores).get());
 		
 		return new ResponseEntity<>(tatuado, HttpStatus.OK);
 		
 	}
 	
 	@GetMapping("/tatuadores")
-	public Iterable<TatuadoresEntity> obtenerTodosTatuadores() {
+	public List<TatuadoresDTO> obtenerTodosTatuadores() {
 		
-		Iterable<TatuadoresEntity> tatuado = tatuadoresRepository.findAll();
-		
-		return tatuado;
+		return StreamSupport.stream(tatuadoresRepository.findAll().spliterator(), false)
+				.map(TatuadoresDTO::desde)
+				.toList();
 		
 	}
 	
 	/********************************* INSERTAR TATUADORES ******************************************/
 
 	@PostMapping("/tatuadores")
-	public ResponseEntity insertarTatuadores (@RequestBody TatuadoresEntity tatuadores)throws ClassNotFoundException, SQLException, NamingException{
+	public ResponseEntity<String> insertarTatuadores (@Valid @RequestBody TatuadorRequest tatuadores)
+			throws ClassNotFoundException, SQLException {
 		
-		Integer resul = tatuadoresService.insertarTatuador(tatuadores.getNombre(), tatuadores.getApellidos(), tatuadores.getEmail(), tatuadores.getEspecialidad(), tatuadores.getDescripcion(), tatuadores.getActivo());
+		Integer resul = tatuadoresService.insertarTatuador(tatuadores.nombre(), tatuadores.apellidos(),
+				tatuadores.email(), tatuadores.especialidad(), tatuadores.descripcion(), tatuadores.activoOPorDefecto());
 		
-		if (resul >=1) {			
-			return new ResponseEntity<>("Tatuador insertado correctamente", HttpStatus.OK);
+		if (resul != null && resul >=1) {			
+			return new ResponseEntity<>("Tatuador insertado correctamente", HttpStatus.CREATED);
 		}else {
-			return new ResponseEntity<>("Tatuador no se insertado correctamente", HttpStatus.NOT_IMPLEMENTED);
+			return new ResponseEntity<>("Tatuador no se insertado correctamente", HttpStatus.INTERNAL_SERVER_ERROR);
 		}
 	}
 	
 	/********************************* ACTUALIZAR TATUADORES ******************************************/
 
 	@PutMapping("/tatuadores")
-	public ResponseEntity actualizarTatuadores (@RequestBody TatuadoresEntity tatuadores)throws ClassNotFoundException, SQLException, NamingException{
+	public ResponseEntity<String> actualizarTatuadores (@Valid @RequestBody TatuadorRequest tatuadores)
+			throws ClassNotFoundException, SQLException {
 		
-		Integer resul = tatuadoresService.actualizarTatudor(tatuadores.getIdTatuadores(), tatuadores.getNombre(), tatuadores.getApellidos(), tatuadores.getEmail(), tatuadores.getEspecialidad(), tatuadores.getDescripcion(), tatuadores.getActivo());
+		if (tatuadores.idTatuadores() == null) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El id del tatuador es obligatorio");
+		}
+		Integer resul = tatuadoresService.actualizarTatudor(tatuadores.idTatuadores(), tatuadores.nombre(),
+				tatuadores.apellidos(), tatuadores.email(), tatuadores.especialidad(), tatuadores.descripcion(),
+				tatuadores.activoOPorDefecto());
 		
-		if (resul >=1) {			
+		if (resul != null && resul >=1) {			
 			return new ResponseEntity<>("Tatuador actualizado correctamente", HttpStatus.OK);
 		}else {
-			return new ResponseEntity<>("Tatuador no se actualizado correctamente", HttpStatus.NOT_IMPLEMENTED);
+			return new ResponseEntity<>("Tatuador no se actualizado correctamente", HttpStatus.INTERNAL_SERVER_ERROR);
 		}
 	}
 	
 	/********************************* BORRAR TATUADORES ******************************************/
 	
 	@DeleteMapping("/tatuadores/{id}")
-	public ResponseEntity borrarTatuadores(@PathVariable("id") Integer id) throws ClassNotFoundException, SQLException, NamingException {
+	public ResponseEntity<String> borrarTatuadores(@PathVariable("id") Integer id) throws ClassNotFoundException, SQLException {
 		
 		Integer resultado = tatuadoresService.borrarTatuador(id);
 		
-		if (resultado >=1) {			
+		if (resultado != null && resultado >=1) {			
 			return new ResponseEntity<>("Tatuador borrado correctamente", HttpStatus.OK);
 		}else {
-			return new ResponseEntity<>("Tatuador no se borrado correctamente", HttpStatus.NOT_MODIFIED);
+			return new ResponseEntity<>("Tatuador no se borrado correctamente", HttpStatus.INTERNAL_SERVER_ERROR);
 		}
 	}
 	

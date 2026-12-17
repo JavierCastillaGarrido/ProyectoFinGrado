@@ -1,15 +1,27 @@
 package com.estudio.dtos;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+
+/** Entrada de /tatuajes/calcularPrecio. */
 public class ColorTamanoDTO {
 
+	@NotNull(message = "El color es obligatorio")
+	@Min(value = 0, message = "El color debe ser 0 (negro) o 1 (color)")
+	@Max(value = 1, message = "El color debe ser 0 (negro) o 1 (color)")
 	private Integer color;
-	private double tamano;
-	
+
+	@NotNull(message = "El tamaño es obligatorio")
+	@Positive(message = "El tamaño debe ser mayor que 0")
+	private Double tamano;
+
 	public ColorTamanoDTO() {
 		super();
 	}
 
-	public ColorTamanoDTO(Integer color, double tamano) {
+	public ColorTamanoDTO(Integer color, Double tamano) {
 		super();
 		this.color = color;
 		this.tamano = tamano;
@@ -23,13 +35,12 @@ public class ColorTamanoDTO {
 		this.color = color;
 	}
 
-	public double getTamano() {
+	public Double getTamano() {
 		return tamano;
 	}
 
-	public void setTamano(double tamano) {
+	public void setTamano(Double tamano) {
 		this.tamano = tamano;
 	}
-	
-	
+
 }

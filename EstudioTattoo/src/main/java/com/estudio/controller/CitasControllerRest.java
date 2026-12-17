@@ -2,12 +2,12 @@ package com.estudio.controller;
 
 import java.sql.SQLException;
 import java.util.List;
-
-import javax.naming.NamingException;
+import java.util.stream.StreamSupport;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -16,12 +16,21 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.estudio.dtos.CitasDTO;
+import com.estudio.dtos.request.CitaRequest;
 import com.estudio.entities.CitasEntity;
 import com.estudio.negocio.ICitasService;
 import com.estudio.repositories.ICitasRepository;
+import com.estudio.seguridad.UsuarioActual;
 
+import jakarta.validation.Valid;
+
+/**
+ * Citas: requieren usuario autenticado. Un CLIENTE solo ve y modifica sus
+ * propias citas; un ADMIN gestiona todas.
+ */
 @RestController
 public class CitasControllerRest {
 
@@ -34,11 +43,14 @@ public class CitasControllerRest {
 	/********************************* LISTAR CITAS ******************************************/
 	
 	@GetMapping("/citas")
-	public Iterable<CitasEntity> obtenerTodosCitas() {
+	public List<CitasDTO> obtenerTodosCitas(Authentication auth) throws ClassNotFoundException, SQLException {
 		
-		Iterable<CitasEntity> cita = citasRepository.findAll();
-		
-		return cita;
+		if (UsuarioActual.esAdmin(auth)) {
+			return StreamSupport.stream(citasRepository.findAll().spliterator(), false)
+					.map(CitasDTO::desde)
+					.toList();
+		}
+		return citasService.buscarCitas(null, null, UsuarioActual.id(auth), null, null, null);
 		
 	}
 
@@ -49,68 +61,105 @@ public class CitasControllerRest {
 			@RequestParam (value="cliente",required=false)Integer cliente,
 			@RequestParam (value="tatuador",required=false)Integer tatuador,
 			@RequestParam (value="tatuajes",required=false)Integer tatuajes,
-			@RequestParam (value="activo",required=false)Integer activo) throws ClassNotFoundException, SQLException{
+			@RequestParam (value="activo",required=false)Integer activo,
+			Authentication auth) throws ClassNotFoundException, SQLException{
 		
-		List<CitasDTO> cita = citasService.buscarCitas(idCitas, fecha, cliente, tatuador, tatuajes, activo);
-		
-		return cita;
+		if (!UsuarioActual.esAdmin(auth)) {
+			cliente = UsuarioActual.id(auth); // un cliente solo puede consultar sus citas
+		}
+		return citasService.buscarCitas(idCitas, fecha, cliente, tatuador, tatuajes, activo);
 		
 	}
-	
-	//http://localhost:8080/tiendaTattoos/citas
+
+	/** Fechas ya reservadas (citas activas), sin datos personales. */
+	@GetMapping("/citas/ocupadas")
+	public List<String> obtenerFechasOcupadas() {
+		return citasRepository.buscarFechasOcupadas();
+	}
 	
 	@GetMapping(value="/citas/{idCitas}")
-	public ResponseEntity<CitasEntity> obtenerCitasPorId(@PathVariable("idCitas")Integer idCitas){
+	public ResponseEntity<CitasDTO> obtenerCitasPorId(@PathVariable("idCitas")Integer idCitas, Authentication auth){
 		
-		CitasEntity cita = citasRepository.findById(idCitas).get();
+		CitasEntity cita = buscarCitaPropia(idCitas, auth);
 		
-		return new ResponseEntity<>(cita, HttpStatus.OK);
+		return ResponseEntity.ok(CitasDTO.desde(cita));
 		
 	}
-	
-	//http://localhost:8080/tiendaTattoos/citas
-	
 	
 	/********************************* INSERTAR CITAS ******************************************/
 
 	@PostMapping("/citas")
-	public ResponseEntity insertarCitas (@RequestBody CitasEntity citas)throws ClassNotFoundException, SQLException, NamingException{
-				
-		Integer resul = citasService.insertarCitas(citas.getFecha(), citas.getCliente().getIdClientes(), citas.getTatuador().getIdTatuadores(), citas.getTatuajes().getIdTatuajes(), citas.getActivo());
+	public ResponseEntity<String> insertarCitas (@Valid @RequestBody CitaRequest citas, Authentication auth)
+			throws ClassNotFoundException, SQLException {
 		
-		if (resul >=1) {			
-			return new ResponseEntity<>("Cita insertada correctamente", HttpStatus.OK);
+		Integer idCliente = clienteDeLaCita(citas, auth);
+		Integer resul = citasService.insertarCitas(citas.fecha().toString(), idCliente, citas.idTatuador(),
+				citas.idTatuaje(), citas.activoOPorDefecto());
+		
+		if (resul != null && resul >=1) {			
+			return new ResponseEntity<>("Cita insertada correctamente", HttpStatus.CREATED);
 		}else {
-			return new ResponseEntity<>("Cita no se inserto correctamente", HttpStatus.NOT_IMPLEMENTED);
+			return new ResponseEntity<>("Cita no se inserto correctamente", HttpStatus.INTERNAL_SERVER_ERROR);
 		}
 	}
 	
 	/********************************* ACTUALIZAR CITAS ******************************************/
 
 	@PutMapping("/citas")
-	public ResponseEntity actualizarCitas (@RequestBody CitasEntity citas)throws ClassNotFoundException, SQLException, NamingException{
+	public ResponseEntity<String> actualizarCitas (@Valid @RequestBody CitaRequest citas, Authentication auth)
+			throws ClassNotFoundException, SQLException {
 		
-		Integer resul = citasService.actualizarCitas(citas.getIdCitas(), citas.getFecha(), citas.getCliente().getIdClientes(), citas.getTatuador().getIdTatuadores(), citas.getTatuajes(), citas.getActivo());
+		if (citas.idCitas() == null) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El id de la cita es obligatorio");
+		}
+		buscarCitaPropia(citas.idCitas(), auth);
+		Integer idCliente = clienteDeLaCita(citas, auth);
 		
-		if (resul >=1) {			
+		Integer resul = citasService.actualizarCitas(citas.idCitas(), citas.fecha().toString(), idCliente,
+				citas.idTatuador(), citas.idTatuaje(), citas.activoOPorDefecto());
+		
+		if (resul != null && resul >=1) {			
 			return new ResponseEntity<>("Cita actualizada correctamente", HttpStatus.OK);
 		}else {
-			return new ResponseEntity<>("Cita no se actualizo correctamente", HttpStatus.NOT_IMPLEMENTED);
+			return new ResponseEntity<>("Cita no se actualizo correctamente", HttpStatus.INTERNAL_SERVER_ERROR);
 		}
 	}
 	
-	/********************************* BORRAR CITAS ******************************************/
+	/********************************* BORRAR (CANCELAR) CITAS ******************************************/
 	
 	@DeleteMapping("/citas/{id}")
-	public ResponseEntity borrarCitas(@PathVariable("id") Integer id) throws ClassNotFoundException, SQLException, NamingException {
+	public ResponseEntity<String> borrarCitas(@PathVariable("id") Integer id, Authentication auth)
+			throws ClassNotFoundException, SQLException {
 		
+		buscarCitaPropia(id, auth);
 		Integer resultado = citasService.borrarCitas(id);
 		
-		if (resultado >=1) {			
+		if (resultado != null && resultado >=1) {			
 			return new ResponseEntity<>("Cita borrada correctamente", HttpStatus.OK);
 		}else {
-			return new ResponseEntity<>("Cita no se borro correctamente", HttpStatus.NOT_MODIFIED);
+			return new ResponseEntity<>("Cita no se borro correctamente", HttpStatus.INTERNAL_SERVER_ERROR);
 		}
+	}
+
+	/********************************* AUXILIARES ******************************************/
+
+	/** Devuelve la cita si existe (404) y pertenece al usuario o este es ADMIN (403). */
+	private CitasEntity buscarCitaPropia(Integer idCitas, Authentication auth) {
+		CitasEntity cita = citasRepository.findById(idCitas)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cita no encontrada"));
+		UsuarioActual.exigirPropietarioOAdmin(auth, cita.getCliente().getIdClientes());
+		return cita;
+	}
+
+	/** Un CLIENTE siempre reserva para sí mismo; un ADMIN debe indicar el cliente. */
+	private Integer clienteDeLaCita(CitaRequest citas, Authentication auth) {
+		if (!UsuarioActual.esAdmin(auth)) {
+			return UsuarioActual.id(auth);
+		}
+		if (citas.idCliente() == null) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El cliente es obligatorio");
+		}
+		return citas.idCliente();
 	}
 
 }

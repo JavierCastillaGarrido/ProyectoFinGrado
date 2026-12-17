@@ -1,5 +1,7 @@
 package com.estudio.dtos;
 
+import com.estudio.entities.TatuajesEntity;
+
 public class TatuajesDTO {
 	
     private Integer idTatuajes;
@@ -10,6 +12,10 @@ public class TatuajesDTO {
     
 	public TatuajesDTO() {
 		super();
+	}
+
+	public static TatuajesDTO desde(TatuajesEntity e) {
+		return new TatuajesDTO(e.getIdTatuajes(), e.getDescripcion(), e.getColor(), e.getTamano(), e.getPrecio());
 	}
 
 	public TatuajesDTO(Integer idTatuajes, String descripcion, Integer color, double tamano, double precio) {

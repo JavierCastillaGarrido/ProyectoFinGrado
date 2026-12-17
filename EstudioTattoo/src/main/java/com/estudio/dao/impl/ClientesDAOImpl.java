@@ -18,10 +18,9 @@ public class ClientesDAOImpl implements IClientesDAO{
 	private IClientesRepository clientesRepository;
 
 	@Override
-	public List<ClientesDTO> buscarClientes(Integer id, String nombre, String apellidos, String telefono, String email,
-			String password) throws ClassNotFoundException, SQLException {
+	public List<ClientesDTO> buscarClientes(Integer id, String nombre, String apellidos, String telefono, String email) throws ClassNotFoundException, SQLException {
 		
-		return clientesRepository.buscarClientes(id, nombre, apellidos, telefono, email, password);
+		return clientesRepository.buscarClientes(id, nombre, apellidos, telefono, email);
 	
 	}
 

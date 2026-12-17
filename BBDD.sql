@@ -19,7 +19,8 @@ USE estudio_tattoo;
 
 -- ---------------------------------------------------------------------
 --  Clientes
---  Password VARCHAR(255): preparado para hashes BCrypt (Fase 2).
+--  Password VARCHAR(255): hash BCrypt, nunca texto plano.
+--  Rol: CLIENTE (usuario registrado) o ADMIN (gestión del estudio).
 -- ---------------------------------------------------------------------
 CREATE TABLE `clientes` (
   `ID_Clientes` INT          NOT NULL AUTO_INCREMENT,
@@ -28,8 +29,10 @@ CREATE TABLE `clientes` (
   `Telefono`    VARCHAR(9)   NULL,
   `Email`       VARCHAR(100) NOT NULL,
   `Password`    VARCHAR(255) NULL,
+  `Rol`         VARCHAR(20)  NOT NULL DEFAULT 'CLIENTE',
   PRIMARY KEY (`ID_Clientes`),
-  UNIQUE KEY `uk_clientes_email` (`Email`)
+  UNIQUE KEY `uk_clientes_email` (`Email`),
+  CONSTRAINT `chk_clientes_rol` CHECK (`Rol` IN ('CLIENTE', 'ADMIN'))
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
@@ -101,13 +104,16 @@ CREATE TABLE `imagenestatus` (
 --  Datos de ejemplo
 -- =====================================================================
 
--- NOTA: contraseñas en texto plano SOLO de forma transitoria, porque el
--- login actual del frontend aún las compara así. En la Fase 2 se
--- sustituirán por hashes BCrypt junto con el endpoint /auth/login.
-INSERT INTO clientes (Nombre, Apellidos, Telefono, Email, Password) VALUES
-  ('Juan',  'García',   '123456789', 'juangarcia@example.com',    'clave123'),
-  ('María', 'López',    '159752346', 'marialopez@example.com',    'password456'),
-  ('Pedro', 'Martínez', '987654321', 'pedromartinez@example.com', 'mipass');
+-- Contraseñas guardadas como hash BCrypt. Credenciales de DEMO (solo desarrollo):
+--   juangarcia@example.com    / clave123
+--   marialopez@example.com    / password456
+--   pedromartinez@example.com / mipass
+--   admin@estudiotattoo.com   / Admin1234   (rol ADMIN)
+INSERT INTO clientes (Nombre, Apellidos, Telefono, Email, Password, Rol) VALUES
+  ('Juan',  'García',   '123456789', 'juangarcia@example.com',    '$2a$10$LyI6H.o45T8bMspuXfnAOeP/ZOdvuJwBggAc0.tcsLROAcjuda84u', 'CLIENTE'),
+  ('María', 'López',    '159752346', 'marialopez@example.com',    '$2a$10$VgMGvTP9Z.WqDZxiKOmh3ucBn2PhD2rExuI.IeGw8RacNlzDWxkdC', 'CLIENTE'),
+  ('Pedro', 'Martínez', '987654321', 'pedromartinez@example.com', '$2a$10$8cLALky9gM7sqn/KrBTWveDHePoxj32f98Nxy1czrftO1MkqjVur6', 'CLIENTE'),
+  ('Admin', 'Estudio',  NULL,        'admin@estudiotattoo.com',   '$2a$10$jgUzjxzQ4uqEwwD6o9TCj.ZGujz2RFmqNzREnXi.ESEeK/p795pqu', 'ADMIN');
 
 INSERT INTO tatuadores (Nombre, Apellidos, Email, Especialidad, Descripcion, Activo) VALUES
   ('Ana', 'Rodríguez', 'anarodriguez@example.com', 'Acuarela',

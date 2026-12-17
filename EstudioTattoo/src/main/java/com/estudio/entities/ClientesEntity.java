@@ -13,6 +13,7 @@ import jakarta.persistence.Table;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIdentityInfo;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 import com.fasterxml.jackson.annotation.ObjectIdGenerators;
 
@@ -37,8 +38,14 @@ public class ClientesEntity {
     @Column(name = "Email")
     private String email;
     
+    /** Hash BCrypt. Nunca se serializa a JSON. */
+    @JsonIgnore
     @Column(name = "Password")
     private String password;
+
+    /** CLIENTE o ADMIN. */
+    @Column(name = "Rol", nullable = false)
+    private String rol = "CLIENTE";
 
     @OneToMany(mappedBy = "cliente")
     @JsonManagedReference(value="cliente-citas")
@@ -132,6 +139,14 @@ public class ClientesEntity {
 
 	public void setPassword(String password) {
 		this.password = password;
+	}
+
+	public String getRol() {
+		return rol;
+	}
+
+	public void setRol(String rol) {
+		this.rol = rol;
 	}
 
 }

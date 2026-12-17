@@ -32,5 +32,12 @@ public interface ICitasRepository extends CrudRepository<CitasEntity, Integer>{
 		@Param("tatuador") Integer tatuador,
 		@Param("tatuajes") Integer tatuajes,
 		@Param("activo") Integer activo);
+
+	/** Fechas con alguna cita activa (para comprobar disponibilidad sin exponer datos de clientes). */
+	@Query("SELECT DISTINCT ce.fecha FROM CitasEntity ce WHERE ce.activo = 1 ORDER BY ce.fecha")
+	public List<String> buscarFechasOcupadas();
+
+	/** ¿El tatuaje pertenece a alguna cita de este cliente? */
+	public boolean existsByTatuajes_IdTatuajesAndCliente_IdClientes(Integer idTatuajes, Integer idClientes);
 	
 }

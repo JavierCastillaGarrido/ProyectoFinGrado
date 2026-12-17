@@ -1,5 +1,7 @@
 package com.estudio.dtos;
 
+import com.estudio.entities.CitasEntity;
+
 public class CitasDTO {
 
 	private Integer idCitas;
@@ -22,6 +24,11 @@ public class CitasDTO {
 
 	public CitasDTO() {
 		super();
+	}
+
+	public static CitasDTO desde(CitasEntity e) {
+		return new CitasDTO(e.getIdCitas(), e.getFecha(), e.getCliente().getIdClientes(),
+				e.getTatuador().getIdTatuadores(), e.getTatuajes().getIdTatuajes(), e.getActivo());
 	}
 
 	public Integer getIdCitas() {

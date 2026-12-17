@@ -1,5 +1,7 @@
 package com.estudio.dtos;
 
+import com.estudio.entities.ImagenesEntity;
+
 public class ImagenesDTO {
 	
 	private Integer idImagen;
@@ -17,6 +19,11 @@ public class ImagenesDTO {
 
 	public ImagenesDTO() {
 		super();
+	}
+
+	public static ImagenesDTO desde(ImagenesEntity e) {
+		return new ImagenesDTO(e.getIdImagen(), e.getTatuador().getIdTatuadores(), e.getDescripcion(),
+				e.getImagenes());
 	}
 
 	public Integer getIdImagen() {

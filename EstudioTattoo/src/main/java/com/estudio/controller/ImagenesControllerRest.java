@@ -1,7 +1,7 @@
 package com.estudio.controller;
 
 import java.util.List;
-
+import java.util.stream.StreamSupport;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.estudio.dtos.ImagenesDTO;
-import com.estudio.entities.ImagenesEntity;
 import com.estudio.negocio.IImagenesService;
 import com.estudio.repositories.IImagenesRepository;
 
@@ -40,25 +39,21 @@ public class ImagenesControllerRest {
 		
 	}
 
-	//http://localhost:8080/tiendaTattoos/imagenes/2
-	
 	@GetMapping(value="/imagenes/{idImagen}")
-	public ResponseEntity<ImagenesEntity> obtenerImagenesPorId(@PathVariable("idImagen")Integer idImagen){
+	public ResponseEntity<ImagenesDTO> obtenerImagenesPorId(@PathVariable("idImagen")Integer idImagen){
 		
-		ImagenesEntity img = imagenesRepository.findById(idImagen).get();
+		ImagenesDTO img = ImagenesDTO.desde(imagenesRepository.findById(idImagen).get());
 		
 		return new ResponseEntity<>(img, HttpStatus.OK);
 		
 	}
 	
-	//http://localhost:8080/tiendaTattoos/imagenes
-	
 	@GetMapping("/imagenes")
-	public Iterable<ImagenesEntity> obtenerTodosImagenes() {
+	public List<ImagenesDTO> obtenerTodosImagenes() {
 		
-		Iterable<ImagenesEntity> img = imagenesRepository.findAll();
-		
-		return img;
+		return StreamSupport.stream(imagenesRepository.findAll().spliterator(), false)
+				.map(ImagenesDTO::desde)
+				.toList();
 		
 	}
 	

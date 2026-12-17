@@ -8,7 +8,7 @@ import com.estudio.dtos.ClientesDTO;
 
 public interface IClientesDAO {
 	
-	public List<ClientesDTO> buscarClientes(Integer id, String nombre, String apellidos, String telefono, String email, String password) throws ClassNotFoundException, SQLException;
+	public List<ClientesDTO> buscarClientes(Integer id, String nombre, String apellidos, String telefono, String email) throws ClassNotFoundException, SQLException;
 	
 	public Integer insertarClientes(String nombre, String apellidos, String telefono, String email, String password)throws ClassNotFoundException, SQLException;
 
